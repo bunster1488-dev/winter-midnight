@@ -33,7 +33,13 @@ body.prep28 main,body.dial24 main{transition:none!important}
 body.dial24 main{opacity:var(--fade28,1)!important}
 body.dial24 main article:last-child div i:last-of-type{visibility:hidden;transform:none!important}
 body.dial24 main article:last-child div>span{display:none}
-body:is(.prep28,.dial24) main article:last-child:after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:var(--gather28,1);border:1px solid #fff1bb;box-shadow:0 0 26px #ffd57d45,inset 0 0 26px #ffdb8a30;background:linear-gradient(120deg,transparent,#ffeab229)}
+main article::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--ice) center/100% 100%;opacity:var(--frost,.45);transition:opacity 2s}
+main article:nth-child(even)::after{transform:scaleX(-1)}
+main article>.iceGlass{display:none}
+body:is(.prep28,.dial24) main article:last-child::after{display:none}
+body:is(.prep28,.dial24) main article>.iceGlass{display:block;position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;opacity:var(--frost,.45);z-index:2;transform:scaleX(-1)}
+main .warmGlow{display:none}
+body:is(.prep28,.dial24) main article:last-child>.warmGlow{content:"";position:absolute;display:block;inset:-1px;border-radius:inherit;pointer-events:none;opacity:var(--gather28,1);border:1px solid #fff1bb;box-shadow:0 0 26px #ffd57d45,inset 0 0 26px #ffdb8a30;background:linear-gradient(120deg,transparent,#ffeab229)}
 body:is(.prep28,.dial24) main article:last-child div{color:color-mix(in srgb,white,#fff9e8 calc(100% * var(--gather28,1)));text-shadow:0 0 18px rgb(255 216 137 / calc(.38 * var(--gather28,1)))}
 body:is(.prep28,.dial24) main :is(h1,aside,article:not(:last-child)){opacity:calc(1 - .27 * var(--gather28,1))}
 #dial24{overflow:visible!important}
@@ -877,6 +883,7 @@ if(skyTest===-2||tour||lastTime!==Math.floor(now/1000)){
 }
 changeDecor(skyTest!==-1?previewFestive:Boolean(holiday||preview))
 document.body.classList.toggle('finalHour',t<=3600)
+document.documentElement.style.setProperty('--frost',String(.36+.55*clamp(1-t/3600)))
 soundtrack(seconds24)
 if(t===left)return
 if(!t&&!won&&left!==undefined&&seconds24>-.9){
@@ -1692,6 +1699,73 @@ sizeEffects();
 snow=Array.from({length:Math.min(2080,w*h/920+220)},()=>particle(rnd()*w,rnd()*h))}
 onresize()
 tick()
+function frostGlass(){
+ const tile=document.createElement('canvas')
+ tile.width=tile.height=400
+ const p=tile.getContext('2d')
+ p.translate(200,200)
+ const branches=[]
+ function stem(x,y,a,len,width,level,end,light){
+  const dx=Math.cos(a)*len,dy=Math.sin(a)*len
+  const start=end-[.14,.24,.48][level]
+  const m=p.getTransform()
+  p.lineWidth=width
+  p.strokeStyle='rgba(222,246,255,'+light+')'
+  branches.push([m.a*x+m.c*y+200,m.b*x+m.d*y+200,m.a*dx+m.c*dy,m.b*dx+m.d*dy,width,p.strokeStyle,start,end])
+  p.beginPath();p.moveTo(x,y);p.lineTo(x+dx,y+dy);p.stroke()
+  if(!level||len<5)return
+  const n=Math.ceil(len/(level===2?3.4:3))
+  for(let i=1;i<=n;i++)for(const side of [-1,1]){
+   if(rnd()<.14)continue
+   const u=(i-.35+rnd()*.32)/(n+1)
+   const extent=Math.min(20,len*(.26+.32*rnd()))*(1-.72*u)
+   stem(x+u*dx,y+u*dy,a+side*(.87+.22*rnd()),extent,width*.65,level-1,end-u*(end-start)-.04*rnd(),light*(.68+.31*rnd()))
+  }
+ }
+ p.lineCap='round'
+ for(let edge=0;edge<4;edge++){
+  for(let i=0;i<36;i++){
+   const x=-196+392*(i+rnd())/36
+   const corner=(Math.abs(x)/196)**4
+   const size=(17+44*corner)*(.55+.65*rnd())
+   const tilt=1.57+.44*Math.sin(x/36+edge)+.32*(rnd()-.5)+x/550
+   const end=.80+.12*corner+.08*rnd()
+   stem(x,-201,tilt,size,1.25+rnd()*.75,2,end,.67+rnd()*.32)
+   for(const side of [-1,1])stem(x,-201,tilt+side*.86,size*(.36+.39*rnd()),1.1,1,end-.25,.58)
+  }
+  for(let i=0;i<370;i++)stem(390*rnd()-195,-200,.6+2*rnd(),2+9*rnd()**3,.55+rnd(),0,.74+.25*rnd(),.25+.52*rnd())
+  p.rotate(Math.PI/2)
+ }
+ document.documentElement.style.setProperty('--ice','url('+tile.toDataURL()+')')
+ const card=document.querySelector('main article:last-child')
+ const glass=document.createElement('canvas')
+ glass.width=glass.height=400
+ glass.className='iceGlass'
+ glass.setAttribute('aria-hidden','true')
+ card.firstChild.after(glass)
+ const out=glass.getContext('2d')
+ // A side shoot recedes before the parent tip reaches its junction.
+ let previous=-1
+ return amount=>{
+  const step=Math.round(amount*1500)
+  if(step===previous)return
+  previous=step
+  if(step===0){out.clearRect(0,0,400,400);out.drawImage(tile,0,0);return}
+  out.clearRect(0,0,400,400)
+  out.lineCap='round'
+  const time=amount*1.14-.14
+  for(const [x,y,dx,dy,width,color,start,end] of branches){
+   if(time>=end)continue
+   const length=smooth16((end-time)/(end-start))
+   out.lineWidth=width*(.5+.5*length)
+   out.strokeStyle=color
+   out.beginPath();out.moveTo(x,y);out.lineTo(x+dx*length,y+dy*length);out.stroke()
+  }
+ }
+}
+const thawGlass=frostGlass()
+thawGlass(0)
+
 // Year typeset in Unbounded ExtraBold.
 const dial24=(()=>{
  /* Unbounded 800 — year numerals only.
@@ -1852,14 +1926,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  addEventListener('resize',()=>{point28=null})
  document.fonts.ready.then(()=>{point28=null})
  function paint(t){
-  const intro=!kazan&&t>=-9.25&&t< -8&&!reduced.matches
+  const intro=!kazan&&t>=-60&&t< -8&&!reduced.matches
   const last=!kazan&&t<0&&t>=-8
+  if(!kazan&&(intro||last))thawGlass(clamp((t+60)/52))
   if(intro!==prep28){
+   if(intro&&!main28.querySelector('.warmGlow'))main28.querySelector('article:last-child div').insertAdjacentHTML('afterend','<span class="warmGlow" aria-hidden="true"></span>')
    document.body.classList.toggle('prep28',intro)
    prep28=intro
   }
   if(intro){
-   const a=smooth((t+9.25)/1.25)
+   const a=smooth((t+60)/52)
    main28.style.setProperty('--gather28',String(a))
   }
   if(last!==was){
@@ -1899,9 +1975,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    clock28.setAttribute('opacity',draw>0?1:0)
    clock28.setAttribute('mask',draw===1?'none':'url(#radial28)')
    mask28.setAttribute('stroke-dashoffset',100*(1-draw))
-   const open=still?1:smooth((age-1.20)/.35)
-   const left=clamp(-t/6.45)
-   const progress=1-Math.pow(left,1.44)
+   const open=still?1:smooth((age-.70)/.30)
+   // Integrate a speed ramp centered on five seconds remaining.
+   const elapsedArc=Math.max(0,age-.85)
+   const braking=age-3
+   const slowTime=braking<=-.4?0:braking>=.4?braking:(braking+.4)**2/1.6
+   const progress=still?1-Math.pow(clamp(-t/6.45),1.44):
+    clamp((elapsedArc-slowTime)*(.60/2.15)+slowTime*(.40/5))
    arc.setAttribute('stroke-dashoffset',100*(1-progress))
    pin.setAttribute('opacity',open)
    pin.setAttribute('transform','rotate('+(progress*360)+' 200 200)')
