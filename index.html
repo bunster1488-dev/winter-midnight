@@ -18,7 +18,7 @@ body :is(#mini,#swapTown,header,main){-webkit-tap-highlight-color:transparent}
 #dial24 .num{font:150px u,sans-serif;dominant-baseline:central;text-anchor:middle;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
 #dial24 .fine{vector-effect:non-scaling-stroke}
 #midnight24{--size:min(51vw,73vh);width:var(--size);height:calc(var(--size)*.407);font-size:calc(var(--size)*.062);top:40%;line-height:1}
-#midnight24 .medal{display:block;position:absolute;inset:0 0 auto;height:73%;filter:drop-shadow(0 .04em .06em #270c00cc) drop-shadow(0 .12em .3em #070b36bb)}
+#midnight24 .medal{display:block;position:absolute;inset:0 0 auto;height:73%;filter:drop-shadow(0 .08em .22em #02123877)}
 #midnight24 .salute{display:block;position:absolute;width:120%;bottom:.035em;left:-10%;font-family:u,sans-serif;line-height:1.18;font-weight:400;letter-spacing:-.035em;color:#fff5d7;text-align:center;text-shadow:0 1px .05em #814a0c,0 .05em .3em #060e3c,0 0 .5em #ffb64455;text-wrap:balance;overflow-wrap:anywhere}
 #midnight24 .salute:before,#midnight24 .salute:after{content:"";display:inline-block;vertical-align:middle;width:1.42em;height:1px;margin:0 .45em;background:linear-gradient(90deg,transparent,#ffde96)}
 #midnight24 .salute:after{transform:scaleX(-1)}
@@ -1507,7 +1507,7 @@ function lastEmbers(t,u,soundNow){
   const tile=document.createElement('canvas');tile.width=660;tile.height=216
   const pen=tile.getContext('2d',{willReadFrequently:true})
   pen.scale(2,2)
-  const outlines=art.querySelectorAll('.glyph24 > g > path:nth-child(2)')
+  const outlines=art.querySelectorAll('.glyph24 > g > path:first-child')
   outlines.forEach((path,i)=>{
    pen.save();pen.translate(4+i*82,3)
    pen.fill(new Path2D(path.getAttribute('d')),'evenodd');pen.restore()
@@ -1617,14 +1617,14 @@ tick()
 // Lettering in a common 100-unit cap height. Counterforms are even-odd.
 const dial24=(()=>{
  const names={
-  0:'M38 1C60 1 73 21 73 51S60 102 38 102 3 82 3 51 16 1 38 1ZM38 5C24 5 20 25 20 51S24 98 38 98 56 78 56 51 52 5 38 5Z',
+  0:'M38 2C60 2 72 22 72 51C72 80 60 101 38 101S4 80 4 51C4 22 16 2 38 2ZM38 10C22 10 13.8 27 13.8 51S22 93 38 93S62.2 75 62.2 51S54 10 38 10Z',
   1:'M16 20L46 1H49V88Q49 96 63 96V100H16V96Q33 96 33 88V22Q33 17 17 24Z',
-  2:'M4 100V96C16 84 54 48 54 26Q54 6 37 6C25 6 19 14 18 22Q29 24 26 33C24 42 9 40 9 28C9 13 20 1 39 1C58 1 70 10 70 26C70 46 47 60 16 86H50Q66 87 71 73H75L69 100Z',
+  2:'M6 98V91L43 54C54 43 59 36 59 27C59 16 51 10 39 10C27 10 20 16 13 26L6 21C14 8 24 2 39 2C57 2 69 12 69 27C69 39 62 48 50 60L20 89.5H70V98Z',
   3:'M8 20Q17 0 38 1Q67 1 67 21Q67 38 46 46C80 49 85 88 50 99Q29 106 11 97Q2 93 6 85C15 72 23 98 38 97C65 96 66 48 26 51V47C60 44 60 8 35 9Q19 9 12 22Z',
   4:'M46 2H55V65H71V73H55V87Q55 96 67 96V100H24V96Q40 96 40 87V73H2V66ZM40 21L10 65H40Z',
   5:'M20 2H67L63 15H22L17 37C61 28 78 53 68 79C63 96 39 106 20 100C-3 94 7 76 17 85C23 90 26 100 40 97C64 91 65 37 12 44Z',
   6:'M67 1V5C43 6 26 20 21 48C47 28 72 43 72 68C72 88 58 102 38 102C16 102 3 85 4 61C5 24 32 0 67 1ZM20 55C16 81 25 98 39 98C63 98 62 45 39 46Q28 46 20 55Z',
-  7:'M8 3H73V7C57 35 40 65 37 94Q36 104 26 102C10 99 43 49 61 17H29Q11 17 6 31H2Z',
+  7:'M5 4H72V11L30 98H19L61 12.5H5Z',
   8:'M25 49C-8 32 3 1 39 1C69 1 78 28 52 44C90 64 73 102 37 102C-1 102 -8 69 25 49ZM46 41C65 29 58 5 38 5C15 5 12 26 46 41ZM30 52C7 72 17 98 39 98C62 98 69 72 30 52Z',
   9:'M9 102V98C33 97 50 83 55 55C29 75 4 60 4 35C4 15 18 1 38 1C60 1 73 18 72 42C71 79 44 103 9 102ZM56 48C60 22 51 5 37 5C13 5 14 58 37 57Q48 57 56 48Z'
  }
@@ -1654,20 +1654,18 @@ const dial24=(()=>{
  const num=dial.querySelector('text'),pin=dial.querySelector('#pin24'),arc=dial.querySelector('#arc24'),pulse=dial.querySelector('#pulse24')
  el.innerHTML='<span class="medal"></span><span class="salute"></span>'
  const yearArt=el.firstChild,sentence=el.lastChild
- let yearStr='',digits=[],shine,gems=[],lastNumber='',caption='',was=false
+ let yearStr='',digits=[],shine,lastNumber='',caption='',was=false
  const reduced=matchMedia('(prefers-reduced-motion:reduce)')
  function renderYear(str){
   yearStr=str
-  const shapes=Array.from(str,(v,i)=>`<g class="glyph24"><g transform="translate(${4+i*82} 3)"><path fill="#80421b" transform="translate(0 1.65)" d="${names[v]}" fill-rule="evenodd"/><path d="${names[v]}" fill-rule="evenodd" fill="url(#metal24)" stroke="#ffedba" stroke-width=".7"/><path d="${names[v]}" fill-rule="evenodd" fill="url(#sweep24)"/></g></g>`).join('')
-  const lights=[[25,12],[143,30],[221,90],[311,9],[95,78]]
+  const shapes=Array.from(str,(v,i)=>`<g class="glyph24"><g transform="translate(${4+i*82} 3)"><path d="${names[v]}" fill-rule="evenodd" fill="url(#ivory25)"/><path d="${names[v]}" fill-rule="evenodd" fill="url(#silk25-${i})"/></g></g>`).join('')
+  const gleam=Array.from(str,(_,i)=>`<linearGradient id="silk25-${i}" gradientUnits="userSpaceOnUse" x1="${-4-i*82}" x2="${72-i*82}" y1="0" y2="23"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".53" stop-color="#fff" stop-opacity=".82"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`).join('')
   yearArt.innerHTML=`<svg viewBox="0 0 330 108" preserveAspectRatio="xMidYMid meet"><defs>
-   <linearGradient id="metal24" x1="0" y1="0" x2=".09" y2="1">
-   <stop stop-color="#fff1bb"/><stop offset=".17" stop-color="#fffbe9"/><stop offset=".37" stop-color="#fbd675"/><stop offset=".52" stop-color="#d69339"/><stop offset=".55" stop-color="#ffdc7c"/><stop offset=".79" stop-color="#fff3bc"/><stop offset="1" stop-color="#d59242"/></linearGradient>
-   <linearGradient id="sweep24" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="44" y2="15"><stop stop-color="white" stop-opacity="0"/><stop offset=".52" stop-color="#ffffe4" stop-opacity=".91"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
-   </defs>${shapes}${lights.map(([x,y])=>`<g class="gem24" transform="translate(${x} ${y})"><circle r="16" fill="url(#fire24)"/><path fill="#fff" d="${star}"/></g>`).join('')}</svg>`
+   <linearGradient id="ivory25" x1="0" y1="0" x2=".21" y2="1">
+    <stop stop-color="#fffdf7"/><stop offset=".48" stop-color="#fff6de"/><stop offset="1" stop-color="#efcf98"/>
+   </linearGradient>${gleam}</defs>${shapes}</svg>`
   digits=yearArt.querySelectorAll('.glyph24')
-  gems=yearArt.querySelectorAll('.gem24')
-  shine=yearArt.querySelector('#sweep24')
+  shine=yearArt.querySelectorAll('[id^=silk25-]')
  }
  const smooth=smooth16
  function paint(t){
@@ -1704,14 +1702,10 @@ const dial24=(()=>{
   }
   sentence.style.opacity=String(smooth((age-1)/.8))
   sentence.style.transform='translateY('+((1-smooth((age-.82)/1))*42)+'%)'
-  const q=(age+5.5)%6.55
-  if(q<1.18||shine.getAttribute("gradientTransform")!=="translate(-90 0)"){
-   shine.setAttribute('gradientTransform','translate('+(q<1.18?164*q-78:-90)+' 0)')
-   if(q>=1.18)shine.removeAttribute('data-glint')
-  }
-  for(let i=0;i<gems.length;i++){
-   const v=Math.max(0,1-Math.abs((age+11-i*1.39)%12-.75)/.52)
-   gems[i].setAttribute('opacity',reduced.matches?0:v*v)
+  const q=(age+7.9)%9.2
+  const position=!reduced.matches&&q<2.45?(-125+q*197).toFixed(2):'-130'
+  if(shine[0].getAttribute('gradientTransform')!=='translate('+position+' 0)'){
+   for(const gradient of shine)gradient.setAttribute('gradientTransform','translate('+position+' 0)')
   }
  }
  return {paint,reduced}
