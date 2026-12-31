@@ -1227,7 +1227,8 @@ function fallingTrail(now,dt){
 }
 function snowDot(f){
  ctx.beginPath()
- ctx.ellipse(f.x,f.y,f.r,f.r*(1.15+.23*Math.sin(snowClock*3+f.p)),f.p+snowClock*.72,0,7);ctx.fill()
+ const radius=f.r*(1+hush27.lock*(.15+.74*f.z))
+ ctx.ellipse(f.x,f.y,radius,radius*(1.15+.23*Math.sin(snowClock*3+f.p)),f.p+snowClock*.72,0,7);ctx.fill()
 }
 for(const opt of [quality,climate,hideUI,fpsUI,trailMode]){
  const prop=opt.type==='checkbox'?'checked':'value'
@@ -1267,8 +1268,7 @@ function evolve(now,dt){
  wind16=(.14+.23*Math.sin(t*.42)+.13*Math.sin(t*1.21)+storm*(1.12+.39*Math.cos(t*.92)))*(1+.23*Math.sin(2.46*t))
  const show=climate.value==='lights'?1:climate.value==='auto'?smooth16((Math.cos(t*.034-.45)-.51)*2)*(1-storm):0
  aurora+=((preview?1:1-dayBrightness)*show-aurora)*(1-Math.exp(-dt*speed*.7))
- const zoomTarget=won?1:1+.039*smooth16((15-remaining)/15)
- zoom16+=(zoomTarget-zoom16)*(1-Math.exp(-dt*(won?3:6)))
+ zoom16=hush27.travel(sceneAge24)
  const tr=Math.abs(zoom16-1)<.00005?'':'scale('+zoom16.toFixed(5)+')'
  if(c.style.transform!==tr){c.style.transform=tr;$('#sky').style.transform=tr}
 }
@@ -1429,6 +1429,90 @@ const sparkle24=Array.from({length:140},(_,i)=>({
  a:i*2.3999632297,tilt:Math.sin(i*12.51),phase:(i*.61803399)%1,dist:.5+.5*Math.sin(i*895.17)
 }))
 // A subtle vignette separates moving sparks from the lettering without darkening the village.
+// All paths use seconds from midnight, including in previews and after seeking.
+const hush27=(()=>{
+ const tau=2*Math.PI, smooth=smooth16
+ const arc=Array.from({length:360},(_,i)=>{
+  const rand=n=>{const x=Math.sin(i*14.585+n*27.53)*4345.37;return x-Math.floor(x)}
+  return {angle:i*2.39996323,d:rand(1),lag:rand(2),z:rand(3),j:rand(4),ice:rand(5)<.36,star:i%17===0}
+ })
+ let scale=1,lock=0,quiet=false
+ function travel(t){
+  quiet=dial24.reduced.matches
+  lock=quiet?0:smooth((t+5.6)/4.44)*(1-smooth(t/.69))
+  scale=1+.126*lock
+  if(quiet||t<=-13||t>=1.45)return 1
+  return 1+.033*smooth((t+13)/8)*(1-smooth(t/.88))+.073*lock
+ }
+ function paint(t){
+  if(quiet||t<=-10||t>=1.45)return
+  const {light,warm,cold,hot}=show24
+  const aspect=w/h
+  const x=w*(!kazan?.5:aspect<=.75?.64:aspect<=1?.62:aspect<=1.3?.58:.56)
+  const y=h*(!kazan?.42:aspect<=1?.33:.32)
+  const R=scale*.4575*(kazan?(aspect<=1?Math.min(.52*w,.32*h):Math.min(.36*w,.36*h)):Math.min(.7*w,.49*h))
+  const u=Math.max(.7,Math.min(w/810,h/730))
+  const drawTime=Math.min(-.86,t)
+  const build=smooth((drawTime+8.8)/7.9)
+  const press=smooth((drawTime+5.25)/4.39)
+  const out=1-Math.exp(-Math.max(0,t)*3.7)
+  const arrive=smooth((t+10)/2.1),dissolve=1-smooth(t/1.45)
+  const power=arrive*dissolve
+  const rad=Math.hypot(w,h)*.56
+  ctx.save();ctx.globalCompositeOperation="source-over"
+  // Neutralise the camera on the glass dial, which is fixed to the screen.
+  ctx.translate(w*.5,h*.5);ctx.scale(1/zoom16,1/zoom16);ctx.translate(x-w*.5,y-h*.5)
+  if(lock>.001){
+   const veil=ctx.createRadialGradient(0,0,R*.84,0,0,Math.max(rad,R*1.3))
+   veil.addColorStop(0,'#112c6100');veil.addColorStop(.29,'#09265f57');veil.addColorStop(1,'#020924b0')
+   ctx.globalAlpha=lock*.88;ctx.fillStyle=veil;ctx.fillRect(-w,-h,2*w,2*h)
+  }
+  ctx.globalCompositeOperation='lighter'
+  // A single warm crest travels inwards on each beat; the last one stops on the rim.
+  if(t>=-5){
+   const q=t<0?t+Math.ceil(-t):0
+   const wave=t< -1?1-smooth(q/.78):0
+   const rr=R*(1.026+.64*wave)+out*rad
+   const band=ctx.createRadialGradient(0,0,rr*.84,0,0,rr*1.26)
+   band.addColorStop(0,'#ffb34a00');band.addColorStop(.34,'#ffb03f4d');band.addColorStop(.39,'#ffe4a6')
+   band.addColorStop(.44,'#ffd78965');band.addColorStop(1,'#e69c3200')
+   ctx.fillStyle=band;ctx.globalAlpha=t<0?.25*Math.sin(Math.PI*wave)+.21*press:.41*(1-smooth(t/.74))
+   ctx.fillRect(-rr*1.26,-rr*1.26,rr*2.52,rr*2.52)
+  }
+  const lite=quality.value==='lite'||quality.value==='auto'&&level<.75
+  const n=lite?236:arc.length
+  for(let i=0;i<n;i++){
+   const p=arc[i],a0=p.angle
+   const arrival=smooth((drawTime+9.55-p.lag*3.15)/(8.66-p.lag*3.15))
+   const l=1-arrival
+   const distance=R*(1.012+.19*p.d*p.d+.018*Math.sin(12*a0))+l*(.21+.87*p.d)*rad
+   const radius=distance+out*rad*(.32+1.12*p.z)
+   const angle=a0-l*(.41+p.z*1.55)+out*(.135+p.j*.09)
+   const X=radius*Math.cos(angle),Y=radius*Math.sin(angle)+Math.max(0,t)**2*h*.16
+   if(X+x< -20||X+x>w+20||Y+y< -20||Y+y>h+20)continue
+   const pulse=.68+.32*Math.sin(4.1*drawTime+16*p.j)
+   const alpha=power*(.55+.45*pulse)*(.36+.62*p.z)*(.52+.48*build)
+   const size=u*(1.9+3.7*p.z)*(1+.46*press)
+   const streak=Math.sin(Math.PI*arrival)**2*(.62+.38*press)
+   if(i%3===0&&(streak>.06||out>.01&&out<.95)){
+    const length=(t<0?streak*(.08+.23*p.j):-.42*out*(1-out))*R
+    const a=angle+(t<0?-.75:-.14)
+    ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(X+length*Math.cos(a),Y+length*Math.sin(a))
+    ctx.lineWidth=u*(.5+.62*p.z);ctx.strokeStyle=p.ice?'#9dcfff':'#ffd18c';ctx.globalAlpha=alpha*.68;ctx.stroke()
+   }
+   light(X,Y,size,p.ice?cold:p.j>.53?hot:warm,alpha)
+   if(p.star){
+    light(X,Y,size*2.4,warm,alpha*.72)
+    ctx.globalAlpha=alpha*.94;ctx.fillStyle='#fff5dc'
+    ctx.fillRect(X-.41*u,Y-size,.82*u,2*size)
+    ctx.fillRect(X-size*.72,Y-.4*u,size*1.44,.8*u)
+   }
+  }
+  ctx.restore()
+ }
+ return {travel,paint,get scale(){return scale},get lock(){return lock}}
+})()
+
 function moments16(now){
  const t=sceneAge24,quiet=dial24.reduced.matches
  if(t< -15)return
@@ -1442,27 +1526,13 @@ function moments16(now){
  const end=preview&&!kazan?60:600
  ctx.save()
  if(t<0){
-  const dim=fade*(.13+.25*smooth16((t+5)/4.5))
+  const dim=fade*(.12+.16*smooth16((t+5)/3.95))
   const shade=ctx.createRadialGradient(x,y,r*.4,x,y,h*.91)
   shade.addColorStop(0,'#04071c00');shade.addColorStop(.61,'#030515');shade.addColorStop(1,'#020311')
   ctx.fillStyle=shade;ctx.globalAlpha=dim;ctx.fillRect(0,0,w,h)
-  if(t< -10||quiet){ctx.restore();return}
-  ctx.globalCompositeOperation='lighter'
-  const q=t+Math.ceil(-t)
-  const beat=1-smooth16(q/.58)
-  if(t>=-5){
-   const edge=r*(.93+q*.68),band=ctx.createRadialGradient(x,y,edge*.72,x,y,edge)
-   band.addColorStop(0,'#ffdd7e00');band.addColorStop(.76,'#ffc65f');band.addColorStop(1,'#ffdf7800')
-   ctx.fillStyle=band;ctx.globalAlpha=(t>=-3?.138:.074)*beat;ctx.fillRect(x-edge,y-edge,edge*2,edge*2)
-  }
-  for(const p of sparkle24){
-   const elapsed=t+10
-   const v=(p.phase+.106*elapsed+.11*smooth16((elapsed-6)/4))%1
-   const a=p.a+elapsed*.074+.27*v
-   const orbit=r*(1+(.3+1.15*p.dist)*(1-v)**2)
-   const power=Math.sin(Math.PI*v)*fade*(.72+.28*Math.cos(t*3+p.a))*smooth16(elapsed)
-   light(x+orbit*Math.cos(a),y+orbit*Math.sin(a),unit*(1.4+p.dist*3.2),p.phase>.69?cold:warm,power*.8)
-  }
+  ctx.restore()
+  hush27.paint(t)
+  return
  }else{
   const last=t>=end-7&&t<end
   const width=kazan?Math.min(.34*w,h*.48):Math.min(w*(portrait?.82:.5),h*.7)
@@ -1474,6 +1544,7 @@ function moments16(now){
   ctx.fillStyle=curtain;ctx.globalAlpha=power*smooth16(t/.8);ctx.fillRect(-.82,-.82,1.64,1.64)
   ctx.restore();ctx.save()
   ctx.globalCompositeOperation='lighter'
+  if(!quiet&&t<1.45)hush27.paint(t)
   if(!quiet&&t<1.8){
    const surge=Math.exp(-t*3.4)
    light(cx,cy,k*.82,hot,.67*surge)
@@ -1764,7 +1835,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    const value=Math.max(1,Math.ceil(-t)),phase=t+value
    if(value!==lastNumber){num.textContent=value;lastNumber=value;num.setAttribute('x',value===1?'198':'196')}
    const lift=reduced.matches?0:(1-smooth(phase/.32))
-   const z=1+.093*lift
+   const z=1+(.093+.052*hush27.lock)*lift
+   dial.style.transform='translate(-50%,-50%) scale('+hush27.scale.toFixed(5)+')'
    pulse.setAttribute('transform','translate(200 200) scale('+z+') translate(-200 -200)')
    arc.setAttribute('stroke-dashoffset',-t*10)
    pin.setAttribute('transform','rotate('+(360+t*36)+' 200 200)')
@@ -2138,8 +2210,11 @@ function frame(now){
  sceneAge24=won?Math.max(0,time):Math.min(-.0001,time)
 let fireDelta=(now-last)/1000,dt=Math.min(.05,fireDelta);last=now;ctx.clearRect(0,0,w,h)
 evolve(now,dt)
-const pace=won?1:(.14+.86*clamp(remaining/15)**1.6)*(.15+.85*calm)
-speed+=(pace-speed)*(1-Math.exp(-6*dt))
+if(!dial24.reduced.matches&&sceneAge24>=-15&&sceneAge24<1.4){
+ const slow=smooth16((-sceneAge24-.9)/5.45)
+ speed=sceneAge24<0?slow*(.83+.17*smooth16((-sceneAge24-6)/9)):smooth16(sceneAge24/.39)+.56*Math.sin(Math.PI*smooth16(sceneAge24/1.4))
+ dt*=1-hush27.lock
+}else speed=1
 village16(dt)
 smoke(dt)
 villageLights(now,dt)
