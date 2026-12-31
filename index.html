@@ -29,6 +29,17 @@ body.kazan #midnight24 .salute{top:78%;bottom:auto;font-size:1.15em;width:137%;l
 body.kazan #dial24{left:56%;top:32%;width:min(36vw,36vh);height:min(36vw,36vh)}
 body.reduced24 #dial24 {filter:none}
 body.win #midnight24,body.dial24 #dial24{display:block}
+body.prep28 main,body.dial24 main{transition:none!important}
+body.dial24 main{opacity:var(--fade28,1)!important}
+body.dial24 main article:last-child div i:last-of-type{visibility:hidden;transform:none!important}
+body.dial24 main article:last-child div>span{display:none}
+body:is(.prep28,.dial24) main article:last-child:after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:var(--gather28,1);border:1px solid #fff1bb;box-shadow:0 0 26px #ffd57d45,inset 0 0 26px #ffdb8a30;background:linear-gradient(120deg,transparent,#ffeab229)}
+body:is(.prep28,.dial24) main article:last-child div{color:color-mix(in srgb,white,#fff9e8 calc(100% * var(--gather28,1)));text-shadow:0 0 18px rgb(255 216 137 / calc(.38 * var(--gather28,1)))}
+body:is(.prep28,.dial24) main :is(h1,aside,article:not(:last-child)){opacity:calc(1 - .27 * var(--gather28,1))}
+#dial24{overflow:visible!important}
+#dial24 #pulse24{filter:drop-shadow(0 3px 7px #07132f44)}
+body.dial24 main section{transform-origin:50% 50%;transform:scale(var(--depth28,1));filter:blur(var(--blur28,0px))}
+
 @media(max-aspect-ratio:13/10){
  body.kazan #dial24,body.kazan #midnight24{left:58%}
  body.kazan #midnight24{--size:min(45vw,39vh)}
@@ -1269,7 +1280,12 @@ function evolve(now,dt){
  const show=climate.value==='lights'?1:climate.value==='auto'?smooth16((Math.cos(t*.034-.45)-.51)*2)*(1-storm):0
  aurora+=((preview?1:1-dayBrightness)*show-aurora)*(1-Math.exp(-dt*speed*.7))
  zoom16=hush27.travel(sceneAge24)
- const tr=Math.abs(zoom16-1)<.00005?'':'scale('+zoom16.toFixed(5)+')'
+ const age28=sceneAge24
+ const shake28=age28<0?age28+Math.ceil(-age28):age28
+ const impulse28=!kazan&&!dial24.reduced.matches&&age28>=-5&&shake28<.34?
+  Math.min(w,h)*.0045*(age28>=0?1.22:1)*Math.sin(shake28*12.7)*Math.exp(-shake28*6.4):0
+ const drift28=impulse28?'translate3d('+(impulse28*Math.sin(shake28*73)).toFixed(3)+'px,'+(impulse28*Math.cos(shake28*91)).toFixed(3)+'px,0) ':''
+ const tr=Math.abs(zoom16-1)<.00005?'':drift28+'scale('+zoom16.toFixed(5)+')'
  if(c.style.transform!==tr){c.style.transform=tr;$('#sky').style.transform=tr}
 }
 const curtain=document.createElement('canvas'),skyPaint=curtain.getContext('2d')
@@ -1441,11 +1457,12 @@ const hush27=(()=>{
   quiet=dial24.reduced.matches
   lock=quiet?0:smooth((t+5.6)/4.44)*(1-smooth(t/.69))
   scale=1+.126*lock
-  if(quiet||t<=-13||t>=1.45)return 1
-  return 1+.033*smooth((t+13)/8)*(1-smooth(t/.88))+.073*lock
+  if(kazan){scale=1;lock=0;return 1}
+  if(quiet||t<=-9.25||t>=1.45)return 1
+  return 1+.033*smooth((t+9.25)/4.25)*(1-smooth(t/.88))+.073*lock
  }
  function paint(t){
-  if(quiet||t<=-10||t>=1.45)return
+  if(quiet||kazan||t<=-8||t>=1.45)return
   const {light,warm,cold,hot}=show24
   const aspect=w/h
   const x=w*(!kazan?.5:aspect<=.75?.64:aspect<=1?.62:aspect<=1.3?.58:.56)
@@ -1456,7 +1473,7 @@ const hush27=(()=>{
   const build=smooth((drawTime+8.8)/7.9)
   const press=smooth((drawTime+5.25)/4.39)
   const out=1-Math.exp(-Math.max(0,t)*3.7)
-  const arrive=smooth((t+10)/2.1),dissolve=1-smooth(t/1.45)
+  const arrive=smooth((t+7.78)/1.55),dissolve=1-smooth(t/1.45)
   const power=arrive*dissolve
   const rad=Math.hypot(w,h)*.56
   ctx.save();ctx.globalCompositeOperation="source-over"
@@ -1468,17 +1485,6 @@ const hush27=(()=>{
    ctx.globalAlpha=lock*.88;ctx.fillStyle=veil;ctx.fillRect(-w,-h,2*w,2*h)
   }
   ctx.globalCompositeOperation='lighter'
-  // A single warm crest travels inwards on each beat; the last one stops on the rim.
-  if(t>=-5){
-   const q=t<0?t+Math.ceil(-t):0
-   const wave=t< -1?1-smooth(q/.78):0
-   const rr=R*(1.026+.64*wave)+out*rad
-   const band=ctx.createRadialGradient(0,0,rr*.84,0,0,rr*1.26)
-   band.addColorStop(0,'#ffb34a00');band.addColorStop(.34,'#ffb03f4d');band.addColorStop(.39,'#ffe4a6')
-   band.addColorStop(.44,'#ffd78965');band.addColorStop(1,'#e69c3200')
-   ctx.fillStyle=band;ctx.globalAlpha=t<0?.25*Math.sin(Math.PI*wave)+.21*press:.41*(1-smooth(t/.74))
-   ctx.fillRect(-rr*1.26,-rr*1.26,rr*2.52,rr*2.52)
-  }
   const lite=quality.value==='lite'||quality.value==='auto'&&level<.75
   const n=lite?236:arc.length
   for(let i=0;i<n;i++){
@@ -1800,10 +1806,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <linearGradient id="text24" x2=".15" y2="1"><stop stop-color="#fff"/><stop offset=".54" stop-color="#fff6dc"/><stop offset="1" stop-color="#ffd88e"/></linearGradient>
  <radialGradient id="fire24"><stop stop-color="#fff"/><stop offset=".17" stop-color="#ffe59f"/><stop offset=".51" stop-color="#ffa729" stop-opacity=".4"/><stop offset="1" stop-color="#ffa91f" stop-opacity="0"/></radialGradient>
  </defs>
- <circle cx="200" cy="200" r="178" fill="url(#face24)" stroke="url(#rim24)" stroke-width="1.6"/>
+ <defs><mask id="radial28" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400"><circle id="sweep28" transform="rotate(-90 200 200)" cx="200" cy="200" r="170" pathLength="100" stroke-dasharray="100 100" stroke-width="82" stroke="white" stroke-linecap="butt" fill="none"/></mask></defs>
+ <circle id="face28" cx="200" cy="200" r="178" fill="url(#face24)"/>
+ <g id="clock28" mask="url(#radial28)">
+ <circle cx="200" cy="200" r="178" fill="none" stroke="url(#rim24)" stroke-width="1.6"/>
  <circle cx="200" cy="200" r="183" stroke="#ffe7b0" opacity=".38" stroke-width=".9"/>
  <circle cx="200" cy="200" r="150" stroke="#ffdd97" opacity=".4" stroke-width=".85"/>
  ${ticks}
+ </g>
  <circle id="arc24" cx="200" cy="200" r="179" transform="rotate(-90 200 200)" stroke="#ffe6a7" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100"/>
  <g id="pin24"><circle cx="200" cy="21" r="28" fill="url(#fire24)"/><path transform="translate(200 21) scale(1.6)" d="${star}" fill="white"/></g>
  <g id="pulse24"><text class="num" fill="url(#text24)" x="197" y="199"></text></g>
@@ -1828,19 +1838,73 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   shine=yearArt.querySelectorAll('[id^=silk25-]')
  }
  const smooth=smooth16
+ // Choreography uses real seconds to midnight. Only the rim has a non-linear clock.
+ const mask28=dial.querySelector('#sweep28'),face28=dial.querySelector('#face28')
+ const clock28=dial.querySelector('#clock28'),main28=document.querySelector('main')
+ let point28=null,prep28=false
+ function geometry28(){
+  const source=main28.querySelector('article:last-child div i:last-of-type')
+  if(!source)return {x:0,y:0,k:1}
+  const a=source.getBoundingClientRect(),b=dial.getBoundingClientRect()
+  const ratio=400/Math.max(b.width,1)
+  return {x:(a.left+a.width/2-b.left-b.width/2)*ratio,y:(a.top+a.height/2-b.top-b.height/2)*ratio,k:parseFloat(getComputedStyle(source).fontSize)*ratio/150}
+ }
+ addEventListener('resize',()=>{point28=null})
+ document.fonts.ready.then(()=>{point28=null})
  function paint(t){
-  const last=t<0&&t>=-10
-  if(last!==was){document.body.classList.toggle('dial24',last);was=last}
+  const intro=!kazan&&t>=-9.25&&t< -8&&!reduced.matches
+  const last=!kazan&&t<0&&t>=-8
+  if(intro!==prep28){
+   document.body.classList.toggle('prep28',intro)
+   prep28=intro
+  }
+  if(intro){
+   const a=smooth((t+9.25)/1.25)
+   main28.style.setProperty('--gather28',String(a))
+  }
+  if(last!==was){
+   document.body.classList.toggle('dial24',last);was=last
+   point28=null
+   if(!last){main28.style.removeProperty('--depth28');main28.style.removeProperty('--blur28');main28.style.removeProperty('--fade28');main28.style.removeProperty('--gather28')}
+  }
   if(last){
-   const value=Math.max(1,Math.ceil(-t)),phase=t+value
+   const age=t+8,value=Math.max(1,Math.ceil(-t)),phase=t+value
    if(value!==lastNumber){num.textContent=value;lastNumber=value;num.setAttribute('x',value===1?'198':'196')}
-   const lift=reduced.matches?0:(1-smooth(phase/.32))
-   const z=1+(.093+.052*hush27.lock)*lift
+   const still=reduced.matches
+   const fade=still?1:smooth(age/.49)
+   main28.style.setProperty('--fade28',String(1-fade))
    dial.style.transform='translate(-50%,-50%) scale('+hush27.scale.toFixed(5)+')'
-   pulse.setAttribute('transform','translate(200 200) scale('+z+') translate(-200 -200)')
-   arc.setAttribute('stroke-dashoffset',-t*10)
-   pin.setAttribute('transform','rotate('+(360+t*36)+' 200 200)')
-   dial.style.opacity=String(.28+.72*smooth((t+10)/.35))
+   dial.style.opacity='1'
+   if(!point28&&age<1){
+    main28.style.removeProperty('--depth28')
+    point28=geometry28()
+   }
+   if(age<.6&&!still){
+    const depth=smooth(age/.395)
+    main28.style.setProperty('--depth28',String(1-.052*depth))
+    main28.style.setProperty('--blur28',(depth*Math.min(9,Math.max(2.6,h*.006)))+'px')
+   }
+   const src=point28||{x:0,y:0,k:1}
+   const p=still?1:clamp((age-.06)/.89)
+   // A smooth launch, one modest overshoot and a damped return.
+   const flight=p===1?1:1-Math.exp(-5.5*p)*(Math.cos(6.6*p)+5.5/6.6*Math.sin(6.6*p))*(1-smooth((p-.64)/.36))
+   const dx=src.x*(1-flight),dy=src.y*(1-flight)-36*Math.sin(Math.PI*p)**2
+   const lift=still||value===8?0:1-smooth(phase/.32)
+   const z=src.k+(1-src.k)*flight+(.093+.052*hush27.lock)*lift
+   pulse.setAttribute('transform','translate('+(200+dx)+' '+(200+dy)+') scale('+z+') translate(-200 -200)')
+   const face=still?1:smooth((age-.43)/.84)
+   face28.setAttribute('opacity',face)
+   face28.setAttribute('transform','translate(200 200) scale('+(.69+.31*face)+') translate(-200 -200)')
+   const draw=still?1:smooth((age-.51)/1.04)
+   clock28.setAttribute('opacity',draw>0?1:0)
+   clock28.setAttribute('mask',draw===1?'none':'url(#radial28)')
+   mask28.setAttribute('stroke-dashoffset',100*(1-draw))
+   const open=still?1:smooth((age-1.20)/.35)
+   const left=clamp(-t/6.45)
+   const progress=1-Math.pow(left,1.44)
+   arc.setAttribute('stroke-dashoffset',100*(1-progress))
+   pin.setAttribute('opacity',open)
+   pin.setAttribute('transform','rotate('+(progress*360)+' 200 200)')
   }
   if(!won)return
   if(yearStr!==String(eventYear))renderYear(String(eventYear))
